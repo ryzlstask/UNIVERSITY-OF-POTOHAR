@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: uop-university-erp
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_NAME
+        value: uop_session_token
+      - key: DB_DIR
+        value: ./server/databases

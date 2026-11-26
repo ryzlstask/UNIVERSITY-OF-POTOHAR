@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#102B46" />
+      <stop offset="100%" stop-color="#244E73" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E5C78A" />
+      <stop offset="100%" stop-color="#C8A66A" />
+    </linearGradient>
+  </defs>
+  <!-- Geometric Crest Outer Shield -->
+  <polygon points="60,6 108,22 108,68 60,114 12,68 12,22" fill="url(#shieldGrad)" stroke="url(#goldGrad)" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Inner Border Accent -->
+  <polygon points="60,14 100,28 100,64 60,104 20,64 20,28" fill="none" stroke="rgba(200, 166, 106, 0.4)" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <!-- Central Emblem: Open Book and Torch of Knowledge -->
+  <path d="M 60,34 L 60,68 M 60,42 Q 74,38 88,42 L 88,68 Q 74,64 60,68 Q 46,64 32,68 L 32,42 Q 46,38 60,42" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Typographic Monogram "UOP" -->
+  <text x="60" y="88" font-family="'Cinzel', Georgia, serif" font-weight="700" font-size="16" fill="#F7F5EF" text-anchor="middle" letter-spacing="3">UOP</text>
+  <circle cx="60" cy="27" r="3" fill="#E5C78A"/>
+</svg>
