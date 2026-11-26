@@ -34,7 +34,7 @@ import {
   initialExamSchedule
 } from '../data/mockData';
 import { initialOnlineExams, initialOnlineExamSubmissions } from '../data/onlineExamData';
-import { initialFaculties, FacultySchool } from '../data/erpData';
+import { initialFaculties, initialApplicants, FacultySchool, AdmissionApplicant } from '../data/erpData';
 import { calculateGrade } from '../utils/formatters';
 import {
   computeStudentTranscript,
@@ -60,6 +60,7 @@ interface UniversityDataContextType {
   onlineExams: OnlineExam[];
   onlineExamSubmissions: OnlineExamSubmission[];
   courseEnrollmentRequests: CourseEnrollmentRequest[];
+  admissionsApplicants: AdmissionApplicant[];
 
   // Workflow actions
   addFacultySchool: (school: Omit<FacultySchool, 'id'>) => FacultySchool;
@@ -141,6 +142,10 @@ interface UniversityDataContextType {
   }) => ComputedTranscript;
   getComputedTranscript: (studentRollNo: string) => ComputedTranscript;
   addExamScheduleSlot: (slot: Omit<ExamScheduleItem, 'id'>) => ExamScheduleItem;
+
+  submitPublicAdmissionApplication: (applicant: AdmissionApplicant) => void;
+  updateAdmissionApplicant: (id: string, updates: Partial<AdmissionApplicant>) => void;
+  refreshAdmissionsApplicants: () => Promise<void>;
 
   resetToDefaultData: () => void;
 }
@@ -230,6 +235,11 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
     return saved ? JSON.parse(saved) : initialCourseEnrollmentRequests;
   });
 
+  const [admissionsApplicants, setAdmissionsApplicants] = useState<AdmissionApplicant[]>(() => {
+    const saved = localStorage.getItem(`${STORAGE_KEY}_admissions_applicants`);
+    return saved ? JSON.parse(saved) : initialApplicants;
+  });
+
   const hydrationDoneRef = useRef(false);
   const skipNextSyncRef = useRef(false);
 
@@ -263,6 +273,7 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
           if (Array.isArray(c.onlineExamSubmissions)) setOnlineExamSubmissions(c.onlineExamSubmissions);
           if (Array.isArray(c.courseEnrollmentRequests)) setCourseEnrollmentRequests(c.courseEnrollmentRequests);
           if (Array.isArray(c.examSchedule)) setExamSchedule(c.examSchedule);
+          if (Array.isArray(c.admissionsApplicants)) setAdmissionsApplicants(c.admissionsApplicants);
         } else {
           // Initial seed push into the 7 operational portal SQLite DBs on first server boot
           await fetch('/api/portal-data/seed', {
@@ -287,7 +298,8 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
                 onlineExams,
                 onlineExamSubmissions,
                 courseEnrollmentRequests,
-                examSchedule
+                examSchedule,
+                admissionsApplicants
               }
             })
           });
@@ -324,6 +336,7 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
     localStorage.setItem(`${STORAGE_KEY}_online_exam_submissions`, JSON.stringify(onlineExamSubmissions));
     localStorage.setItem(`${STORAGE_KEY}_course_enrollments`, JSON.stringify(courseEnrollmentRequests));
     localStorage.setItem(`${STORAGE_KEY}_exam_schedule`, JSON.stringify(examSchedule));
+    localStorage.setItem(`${STORAGE_KEY}_admissions_applicants`, JSON.stringify(admissionsApplicants));
 
     if (!hydrationDoneRef.current) return;
     if (skipNextSyncRef.current) {
@@ -353,7 +366,8 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
             onlineExams,
             onlineExamSubmissions,
             courseEnrollmentRequests,
-            examSchedule
+            examSchedule,
+            admissionsApplicants
           }
         })
       }).catch(() => {
@@ -378,6 +392,7 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
     onlineExamSubmissions,
     courseEnrollmentRequests,
     examSchedule,
+    admissionsApplicants,
     dataLoaded
   ]);
 
@@ -848,6 +863,29 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
     return newSlot;
   };
 
+  const submitPublicAdmissionApplication = (applicant: AdmissionApplicant) => {
+    setAdmissionsApplicants(prev => [applicant, ...prev]);
+  };
+
+  const updateAdmissionApplicant = (id: string, updates: Partial<AdmissionApplicant>) => {
+    setAdmissionsApplicants(prev => prev.map(a => (a.id === id ? { ...a, ...updates } : a)));
+  };
+
+  const refreshAdmissionsApplicants = async () => {
+    try {
+      const res = await fetch('/api/portal-data', { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.seeded && Array.isArray(data.collections?.admissionsApplicants)) {
+          skipNextSyncRef.current = true;
+          setAdmissionsApplicants(data.collections.admissionsApplicants);
+        }
+      }
+    } catch {
+      // ignore offline
+    }
+  };
+
   const resetToDefaultData = () => {
     skipNextSyncRef.current = true;
     setFaculties(initialFaculties);
@@ -865,6 +903,7 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
     setOnlineExamSubmissions(initialOnlineExamSubmissions);
     setCourseEnrollmentRequests(initialCourseEnrollmentRequests);
     setExamSchedule(initialExamSchedule);
+    setAdmissionsApplicants(initialApplicants);
     Object.keys(localStorage)
       .filter(k => k.startsWith(STORAGE_KEY))
       .forEach(k => localStorage.removeItem(k));
@@ -890,7 +929,8 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
           onlineExams: initialOnlineExams,
           onlineExamSubmissions: initialOnlineExamSubmissions,
           courseEnrollmentRequests: initialCourseEnrollmentRequests,
-          examSchedule: initialExamSchedule
+          examSchedule: initialExamSchedule,
+          admissionsApplicants: initialApplicants
         }
       })
     }).catch(() => {});
@@ -915,6 +955,7 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
       onlineExams,
       onlineExamSubmissions,
       courseEnrollmentRequests,
+      admissionsApplicants,
       addFacultySchool,
       updateFacultySchool,
       addDepartment,
@@ -949,6 +990,9 @@ export const UniversityDataProvider: React.FC<{ children: React.ReactNode }> = (
       upsertClerkMarkAndRecalculate,
       getComputedTranscript,
       addExamScheduleSlot,
+      submitPublicAdmissionApplication,
+      updateAdmissionApplicant,
+      refreshAdmissionsApplicants,
       resetToDefaultData
     }}>
       {children}

@@ -52,7 +52,7 @@ const PORTAL_DB_SPECS = [
     key: 'admin',
     portalName: 'Administration & Registrar Database',
     filename: 'admin_portal.db',
-    collections: ['applications']
+    collections: ['applications', 'admissionsApplicants']
   }
 ];
 
@@ -215,6 +215,7 @@ module.exports = {
   PORTAL_DB_SPECS,
   getAllPortalCollections,
   savePortalCollections,
+  readCollectionFromDb,
   writeCollectionToDb,
   clearAllOperationalDatabases,
   getPortalDatabasesHealth

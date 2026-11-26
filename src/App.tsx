@@ -5,6 +5,7 @@ import { UniversityDataProvider } from './context/UniversityDataContext';
 import { ToastProvider } from './context/ToastContext';
 import { PortalLayout } from './components/layout/PortalLayout';
 import { LoginPage } from './pages/LoginPage';
+import { PublicApplyPage } from './pages/PublicApplyPage';
 
 // Student Portal Pages
 import { StudentDashboard } from './portals/student/StudentDashboard';
@@ -109,8 +110,10 @@ export function App() {
         <UniversityDataProvider>
           <ToastProvider>
             <Routes>
-              {/* Public Unified Login */}
+              {/* Public Unified Login & Admission Application Form */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/apply" element={<PublicApplyPage />} />
+              <Route path="/apply-now" element={<PublicApplyPage />} />
               <Route path="/" element={<RootRedirect />} />
 
               {/* 1. STUDENT PORTAL (Theme: Navy, teal, white) */}

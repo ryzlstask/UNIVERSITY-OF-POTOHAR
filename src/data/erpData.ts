@@ -22,6 +22,31 @@ export interface AdmissionApplicant {
   name: string;
   cnic: string;
   program: string;
+  programCategory: string;
+  department: string;
+  email?: string;
+  phone?: string;
+  dob?: string;
+  passportNo?: string;
+  nationality?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  qualification?: string;
+  sscSchool?: string;
+  sscTotal?: number;
+  sscObtained?: number;
+  sscYear?: string;
+  hsscCollege?: string;
+  hsscTotal?: number;
+  hsscObtained?: number;
+  hsscYear?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
+  documents?: string[];
+  source?: string;
   matricPct: number;
   interPct: number;
   entryTestScore: number;
@@ -30,6 +55,51 @@ export interface AdmissionApplicant {
   status: 'Applied' | 'Documents Verified' | 'Shortlisted' | 'Merit Selected' | 'Onboarded' | 'Rejected';
   appliedDate: string;
   meritListNo?: string;
+}
+
+export const ADMISSION_PROGRAM_CATALOG: { program: string; category: string; department: string; code: string }[] = [
+  { program: 'BS Computer Science & IT', category: 'Computing & Information Technology', department: 'Computer Science', code: 'BS-CS' },
+  { program: 'BS Data Science (BSDS)', category: 'Computing & Information Technology', department: 'Computer Science', code: 'BS-DS' },
+  { program: 'BS Cyber Security', category: 'Computing & Information Technology', department: 'Information Technology', code: 'BS-CY' },
+  { program: 'BS Information Technology (BS-IT)', category: 'Computing & Information Technology', department: 'Information Technology', code: 'BS-IT' },
+  { program: 'BS Software Engineering (BS-SE)', category: 'Computing & Information Technology', department: 'Software Engineering', code: 'BS-SE' },
+  { program: 'BS Nursing', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-NUR' },
+  { program: 'BS Healthcare Informatics & Digital Health (BS-HIDH)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-HIDH' },
+  { program: 'BS Medical Laboratory Technology (BS-MLT)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-MLT' },
+  { program: 'BS Optometry & Orthoptics (BS-OO)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-OO' },
+  { program: 'BS Radiography & Imaging Technology (BS-RIT)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-RIT' },
+  { program: 'BS Anesthesia Technology (BS-AT)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-AT' },
+  { program: 'BS Human Nutrition & Dietetics (BS-HND)', category: 'Allied Health & Clinical Sciences', department: 'Allied Health Sciences & Biotechnology', code: 'BS-HND' },
+  { program: 'BBA (Bachelor of Business Administration)', category: 'Business & Management Sciences', department: 'Business Management', code: 'BBA' },
+  { program: 'BS Accounting & Finance', category: 'Business & Management Sciences', department: 'Business Management', code: 'BS-AF' },
+  { program: 'BS Economics', category: 'Business & Management Sciences', department: 'Business Management', code: 'BS-ECO' },
+  { program: 'BS Marketing', category: 'Business & Management Sciences', department: 'Business Management', code: 'BS-MKT' },
+  { program: 'LLB (Bachelor of Laws)', category: 'Law & Legal Studies', department: 'School of Law', code: 'LL.B.' },
+  { program: 'BS Mathematics', category: 'Basic & Mathematical Sciences', department: 'Basic Sciences (Mathematics)', code: 'BS-MATH' },
+  { program: 'BS Islamic Studies', category: 'Arts, Humanities & Social Sciences', department: 'Arts & Humanities (Islamic Studies)', code: 'BS-IS' },
+  { program: 'BS Education', category: 'Arts, Humanities & Social Sciences', department: 'Arts & Humanities (Islamic Studies)', code: 'BS-EDU' },
+  { program: 'BS English', category: 'Arts, Humanities & Social Sciences', department: 'Arts & Humanities (Islamic Studies)', code: 'BS-ENG' },
+  { program: 'BS Urdu', category: 'Arts, Humanities & Social Sciences', department: 'Arts & Humanities (Islamic Studies)', code: 'BS-URD' },
+  { program: 'BS Potohari History, Language and Culture', category: 'Arts, Humanities & Social Sciences', department: 'Arts & Humanities (Islamic Studies)', code: 'BS-PHLC' }
+];
+
+export function resolveDepartmentForProgram(programName: string): { department: string; category: string; code: string } {
+  const clean = (programName || '').toLowerCase();
+  const exact = ADMISSION_PROGRAM_CATALOG.find(item => item.program.toLowerCase() === clean);
+  if (exact) return { department: exact.department, category: exact.category, code: exact.code };
+
+  if (clean.includes('software')) return { department: 'Software Engineering', category: 'Computing & Information Technology', code: 'BS-SE' };
+  if (clean.includes('cyber') || clean.includes('information technology') || clean.includes('bs-it')) return { department: 'Information Technology', category: 'Computing & Information Technology', code: 'BS-IT' };
+  if (clean.includes('computer') || clean.includes('data science') || clean.includes('artificial')) return { department: 'Computer Science', category: 'Computing & Information Technology', code: 'BS-CS' };
+  if (clean.includes('llb') || clean.includes('ll.b') || clean.includes('law')) return { department: 'School of Law', category: 'Law & Legal Studies', code: 'LL.B.' };
+  if (clean.includes('nursing') || clean.includes('mlt') || clean.includes('health') || clean.includes('optometry') || clean.includes('radiography') || clean.includes('anesthesia') || clean.includes('nutrition')) {
+    return { department: 'Allied Health Sciences & Biotechnology', category: 'Allied Health & Clinical Sciences', code: 'BS-AHS' };
+  }
+  if (clean.includes('bba') || clean.includes('accounting') || clean.includes('economics') || clean.includes('marketing') || clean.includes('business')) {
+    return { department: 'Business Management', category: 'Business & Management Sciences', code: 'BBA' };
+  }
+  if (clean.includes('math')) return { department: 'Basic Sciences (Mathematics)', category: 'Basic & Mathematical Sciences', code: 'BS-MATH' };
+  return { department: 'Arts & Humanities (Islamic Studies)', category: 'Arts, Humanities & Social Sciences', code: 'BS-IS' };
 }
 
 export interface JournalEntry {
@@ -280,7 +350,14 @@ export const initialApplicants: AdmissionApplicant[] = [
     trackingId: 'UOP-ADM-26-4012',
     name: 'Hamza Bin Tariq',
     cnic: '37405-1122334-1',
-    program: 'BS Software Engineering',
+    program: 'BS Software Engineering (BS-SE)',
+    programCategory: 'Computing & Information Technology',
+    department: 'Software Engineering',
+    email: 'hamza.tariq@gmail.com',
+    phone: '+92 300 4411223',
+    city: 'Rawalpindi',
+    qualification: 'Intermediate / HSSC (ICS)',
+    source: 'UOP Website /apply',
     matricPct: 91.2,
     interPct: 86.5,
     entryTestScore: 84,
@@ -295,7 +372,14 @@ export const initialApplicants: AdmissionApplicant[] = [
     trackingId: 'UOP-ADM-26-4019',
     name: 'Ayesha Siddiqa',
     cnic: '37405-9988776-2',
-    program: 'BS Computer Science',
+    program: 'BS Computer Science & IT',
+    programCategory: 'Computing & Information Technology',
+    department: 'Computer Science',
+    email: 'ayesha.siddiqa@gmail.com',
+    phone: '+92 312 7788990',
+    city: 'Islamabad',
+    qualification: 'Intermediate / HSSC (Pre-Engineering)',
+    source: 'UOP Website /apply',
     matricPct: 93.0,
     interPct: 89.4,
     entryTestScore: 88,
@@ -310,22 +394,35 @@ export const initialApplicants: AdmissionApplicant[] = [
     trackingId: 'UOP-ADM-26-4025',
     name: 'Bilal Qureshi',
     cnic: '37401-4455667-3',
-    program: 'BS Artificial Intelligence',
+    program: 'BS Cyber Security',
+    programCategory: 'Computing & Information Technology',
+    department: 'Information Technology',
+    email: 'bilal.qureshi@gmail.com',
+    phone: '+92 333 1122994',
+    city: 'Taxila',
+    qualification: 'Intermediate / HSSC (ICS)',
+    source: 'UOP Website /apply',
     matricPct: 85.0,
     interPct: 81.0,
     entryTestScore: 79,
     aggregateMerit: 80.40,
     quota: 'Potohar Regional',
-    status: 'Shortlisted',
-    appliedDate: '2026-08-15',
-    meritListNo: '2nd Merit List'
+    status: 'Applied',
+    appliedDate: '2026-08-15'
   },
   {
     id: 'app_04',
     trackingId: 'UOP-ADM-26-4031',
     name: 'Zoya Malik',
     cnic: '37405-5544332-4',
-    program: 'BBA (Hons)',
+    program: 'BBA (Bachelor of Business Administration)',
+    programCategory: 'Business & Management Sciences',
+    department: 'Business Management',
+    email: 'zoya.malik@gmail.com',
+    phone: '+92 345 6677881',
+    city: 'Rawalpindi',
+    qualification: 'Intermediate / HSSC (Commerce / I.Com)',
+    source: 'UOP Website /apply',
     matricPct: 82.5,
     interPct: 78.0,
     entryTestScore: 75,
@@ -333,6 +430,48 @@ export const initialApplicants: AdmissionApplicant[] = [
     quota: 'Open Merit',
     status: 'Applied',
     appliedDate: '2026-08-18'
+  },
+  {
+    id: 'app_05',
+    trackingId: 'UOP-ADM-26-4038',
+    name: 'Hira Fatima',
+    cnic: '37405-7744112-8',
+    program: 'BS Medical Laboratory Technology (BS-MLT)',
+    programCategory: 'Allied Health & Clinical Sciences',
+    department: 'Allied Health Sciences & Biotechnology',
+    email: 'hira.fatima@gmail.com',
+    phone: '+92 301 9988442',
+    city: 'Gujar Khan',
+    qualification: 'Intermediate / HSSC (Pre-Medical)',
+    source: 'UOP Website /apply',
+    matricPct: 90.0,
+    interPct: 87.2,
+    entryTestScore: 82,
+    aggregateMerit: 84.88,
+    quota: 'Open Merit',
+    status: 'Applied',
+    appliedDate: '2026-08-20'
+  },
+  {
+    id: 'app_06',
+    trackingId: 'UOP-ADM-26-4044',
+    name: 'Saad Bin Khalid',
+    cnic: '37402-8833221-5',
+    program: 'LLB (Bachelor of Laws)',
+    programCategory: 'Law & Legal Studies',
+    department: 'School of Law',
+    email: 'saad.khalid@gmail.com',
+    phone: '+92 321 5566778',
+    city: 'Chakwal',
+    qualification: 'Intermediate / HSSC (Pre-Engineering)',
+    source: 'UOP Website /apply',
+    matricPct: 86.0,
+    interPct: 83.5,
+    entryTestScore: 81,
+    aggregateMerit: 82.50,
+    quota: 'Potohar Regional',
+    status: 'Applied',
+    appliedDate: '2026-08-21'
   }
 ];
 

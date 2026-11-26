@@ -22,6 +22,8 @@ const {
 const {
   getAllPortalCollections,
   savePortalCollections,
+  readCollectionFromDb,
+  writeCollectionToDb,
   clearAllOperationalDatabases,
   getPortalDatabasesHealth
 } = require('./portalDatabases');
@@ -155,6 +157,97 @@ app.post('/api/portal-data/reset', authenticateToken, requireRole('superadmin'),
   }
   logAudit(req.user.id, req.user.email, 'RESET_8_PORTAL_DATABASES', req.ip || '127.0.0.1', req.headers['user-agent']);
   res.json({ ok: true, message: 'All 7 operational portal databases reset to initial UOP seed.' });
+});
+
+// 8. Public Admission Form Intake & WordPress Fluent Forms Webhook -> Auto-persists into admin_portal.db
+function mapProgramToDept(programName) {
+  const clean = String(programName || '').toLowerCase();
+  if (clean.includes('software')) return { department: 'Software Engineering', category: 'Computing & Information Technology' };
+  if (clean.includes('cyber') || clean.includes('information technology') || clean.includes('bs-it')) return { department: 'Information Technology', category: 'Computing & Information Technology' };
+  if (clean.includes('computer') || clean.includes('data science') || clean.includes('artificial')) return { department: 'Computer Science', category: 'Computing & Information Technology' };
+  if (clean.includes('llb') || clean.includes('ll.b') || clean.includes('law')) return { department: 'School of Law', category: 'Law & Legal Studies' };
+  if (clean.includes('nursing') || clean.includes('mlt') || clean.includes('health') || clean.includes('optometry') || clean.includes('radiography') || clean.includes('anesthesia') || clean.includes('nutrition')) {
+    return { department: 'Allied Health Sciences & Biotechnology', category: 'Allied Health & Clinical Sciences' };
+  }
+  if (clean.includes('bba') || clean.includes('accounting') || clean.includes('economics') || clean.includes('marketing') || clean.includes('business')) {
+    return { department: 'Business Management', category: 'Business & Management Sciences' };
+  }
+  if (clean.includes('math')) return { department: 'Basic Sciences (Mathematics)', category: 'Basic & Mathematical Sciences' };
+  return { department: 'Arts & Humanities (Islamic Studies)', category: 'Arts, Humanities & Social Sciences' };
+}
+
+app.post('/api/public/admissions', (req, res) => {
+  const b = req.body || {};
+  const namesObj = b.names || {};
+  const firstName = b.firstName || namesObj.first_name || '';
+  const middleName = b.middleName || namesObj.middle_name || '';
+  const lastName = b.lastName || namesObj.last_name || '';
+  const fullName = (b.name || `${firstName} ${middleName} ${lastName}`).replace(/\s+/g, ' ').trim();
+  const program = b.program || b.dropdown || 'BS Computer Science & IT';
+  const cnic = String(b.cnic || b.numeric_field_6 || '37405-0000000-0').trim();
+  const email = String(b.email || '').trim();
+  const phone = String(b.phone || b.phone_1 || '').trim();
+
+  if (!fullName || !program) {
+    return res.status(400).json({ error: 'Applicant Full Name and Applied Programme are required.' });
+  }
+
+  const sscTotal = Number(b.sscTotal || b.numeric_field || 1100) || 1100;
+  const sscObtained = Number(b.sscObtained || b.numeric_field_4 || 850) || 850;
+  const hsscTotal = Number(b.hsscTotal || b.numeric_field_2 || 1100) || 1100;
+  const hsscObtained = Number(b.hsscObtained || b.numeric_field_1 || 825) || 825;
+  const entryTestScore = Number(b.entryTestScore || 75);
+
+  const matricPct = Math.round((sscObtained / sscTotal) * 1000) / 10;
+  const interPct = Math.round((hsscObtained / hsscTotal) * 1000) / 10;
+  const aggregateMerit = Math.round((matricPct * 0.1 + interPct * 0.4 + entryTestScore * 0.5) * 100) / 100;
+
+  const resolved = mapProgramToDept(program);
+  const trackingNo = `UOP-ADM-26-${Math.floor(1000 + Math.random() * 9000)}`;
+  const applicant = {
+    id: `app_${Date.now()}`,
+    trackingId: trackingNo,
+    name: fullName,
+    cnic,
+    program,
+    programCategory: b.programCategory || resolved.category,
+    department: b.department || resolved.department,
+    email,
+    phone,
+    dob: b.dob || b.datetime || '',
+    passportNo: b.passportNo || b.phone_2 || '',
+    nationality: b.nationality || b['country-list'] || 'Pakistan',
+    guardianName: b.guardianName || (b.names_1 && b.names_1.first_name) || '',
+    guardianPhone: b.guardianPhone || b.phone_3 || '',
+    qualification: b.qualification || b.dropdown_5 || 'Intermediate / HSSC',
+    sscSchool: b.sscSchool || (b.names_2 && b.names_2.first_name) || '',
+    sscTotal,
+    sscObtained,
+    sscYear: String(b.sscYear || b.numeric_field_3 || ''),
+    hsscCollege: b.hsscCollege || (b.names_5 && b.names_5.first_name) || '',
+    hsscTotal,
+    hsscObtained,
+    hsscYear: String(b.hsscYear || b.numeric_field_5 || ''),
+    address: b.address || (b.address_1 && b.address_1.address_line_1) || '',
+    city: b.city || (b.address_1 && b.address_1.city) || '',
+    state: b.state || (b.address_1 && b.address_1.state) || '',
+    country: b.country || (b.address_1 && b.address_1.country) || 'Pakistan',
+    postalCode: b.postalCode || (b.address_1 && b.address_1.zip) || '',
+    documents: Array.isArray(b.documents) ? b.documents : [],
+    source: b.source || 'UOP Website /apply',
+    matricPct,
+    interPct,
+    entryTestScore,
+    aggregateMerit,
+    quota: b.quota || 'Open Merit',
+    status: 'Applied',
+    appliedDate: new Date().toISOString().split('T')[0]
+  };
+
+  const existing = readCollectionFromDb('admissionsApplicants') || [];
+  writeCollectionToDb('admissionsApplicants', [applicant, ...existing]);
+  logAudit('public_form', email || cnic, `PUBLIC_ADMISSION_SUBMITTED:${applicant.trackingId}:${applicant.department}`, req.ip || '127.0.0.1', req.headers['user-agent']);
+  res.status(201).json({ ok: true, applicant });
 });
 
 // 1. Unified Login

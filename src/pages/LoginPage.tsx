@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { UOPLogo } from '../components/common/UOPLogo';
@@ -247,16 +247,24 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Demo Credentials Toggle (One-Click Testing for All 6 Portals) */}
-      <div className="mt-5 text-center z-10">
-        <button
-          type="button"
-          onClick={() => setShowDemoPills(!showDemoPills)}
-          className="text-xs text-teal-200 hover:text-white flex items-center justify-center gap-1.5 mx-auto font-medium transition-colors bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full border border-white/20 shadow-xs"
-        >
-          <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-          {showDemoPills ? 'Hide Demo Role Credentials' : 'Click here for Demo Role Logins (All 8 Portals)'}
-        </button>
+      {/* Quick Demo Credentials Toggle & Public Apply Button */}
+      <div className="mt-5 text-center z-10 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Link
+            to="/apply"
+            className="text-xs text-[#1E2E47] bg-[#DDAD65] hover:bg-[#eac68d] font-extrabold px-4 py-1.5 rounded-full shadow-md transition-all inline-flex items-center gap-1.5"
+          >
+            Online Admission Form (/apply) <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowDemoPills(!showDemoPills)}
+            className="text-xs text-teal-200 hover:text-white flex items-center justify-center gap-1.5 font-medium transition-colors bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full border border-white/20 shadow-xs"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+            {showDemoPills ? 'Hide Demo Role Credentials' : 'Click here for Demo Role Logins (All 8 Portals)'}
+          </button>
+        </div>
 
         {showDemoPills && (
           <div className="mt-3 p-3.5 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-white/20 max-w-xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] animate-scale-up shadow-2xl">

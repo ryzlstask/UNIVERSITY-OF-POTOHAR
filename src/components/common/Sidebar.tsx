@@ -787,6 +787,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                     <Users className="w-3.5 h-3.5 text-teal-700" />
                     <span>Add / Manage Students</span>
                   </NavLink>
+                  <NavLink to="/superadmin/admissions" onClick={onClose} className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-950 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100">
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-3.5 h-3.5 text-cyan-700" />
+                      <span>Admissions &amp; Merit Queue</span>
+                    </div>
+                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#1E2E47] text-[#DDAD65]">Live</span>
+                  </NavLink>
 
                   <p className="px-3 pt-3 pb-1 text-[10px] font-black uppercase tracking-widest text-teal-700">
                     All 15 ERP Domains
